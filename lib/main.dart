@@ -13,7 +13,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => WeatherProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
-      child: const SkyCastApp(),
+      child: const WeatherPulseApp(),
     ),
   );
 }

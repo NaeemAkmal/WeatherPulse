@@ -16,7 +16,7 @@ class DailyForecastScreen extends StatefulWidget {
 
 class _DailyForecastScreenState extends State<DailyForecastScreen> {
   List<Forecast> forecasts = [];
-  var _hourlyForecast = <Forecast>[];
+  final _hourlyForecast = <Forecast>[];
   int selectedHourIndex = 0;
   WeatherService weatherService = WeatherService();
   bool _loading = true;
@@ -101,18 +101,25 @@ class _DailyForecastScreenState extends State<DailyForecastScreen> {
                 builder: (context, constraints) {
                   double availableWidth = constraints.maxWidth;
                   double todayWidth = availableWidth * 0.2; // 20% for Today
-                  double hourWidth = (availableWidth - todayWidth - 32) / 4; // Remaining width divided by 4 hours
-                  
+                  double hourWidth =
+                      (availableWidth - todayWidth - 32) /
+                      4; // Remaining width divided by 4 hours
+
                   return Row(
                     children: [
                       // Today Column - Responsive width
                       Container(
                         width: todayWidth.clamp(60.0, 80.0), // Min 60, Max 80
                         decoration: BoxDecoration(
-                          color: selectedHourIndex == 0 ? const Color(0xFF4A90E2) : Colors.transparent,
+                          color: selectedHourIndex == 0
+                              ? const Color(0xFF4A90E2)
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 8,
+                          horizontal: 4,
+                        ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
@@ -124,11 +131,16 @@ class _DailyForecastScreenState extends State<DailyForecastScreen> {
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
-                            _getWeatherIcon(weather.icon, availableWidth > 350 ? 18 : 16),
+                            _getWeatherIcon(
+                              weather.icon,
+                              availableWidth > 350 ? 18 : 16,
+                            ),
                             Text(
                               '♦ 25%',
                               style: TextStyle(
-                                color: selectedHourIndex == 0 ? Colors.white : Colors.grey,
+                                color: selectedHourIndex == 0
+                                    ? Colors.white
+                                    : Colors.grey,
                                 fontSize: availableWidth > 350 ? 8 : 7,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -136,7 +148,9 @@ class _DailyForecastScreenState extends State<DailyForecastScreen> {
                             Text(
                               '${weather.temp.round()}°',
                               style: TextStyle(
-                                color: selectedHourIndex == 0 ? Colors.white : Colors.grey,
+                                color: selectedHourIndex == 0
+                                    ? Colors.white
+                                    : Colors.grey,
                                 fontSize: availableWidth > 350 ? 12 : 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -146,35 +160,52 @@ class _DailyForecastScreenState extends State<DailyForecastScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      
+
                       // Other hours - Flexible width
                       Expanded(
                         child: Row(
                           children: List.generate(4, (index) {
-                            final forecast = _hourlyForecast.isNotEmpty && index < _hourlyForecast.length 
-                                ? _hourlyForecast[index] 
+                            final forecast =
+                                _hourlyForecast.isNotEmpty &&
+                                    index < _hourlyForecast.length
+                                ? _hourlyForecast[index]
                                 : null;
-                            final tempValue = forecast?.temp.round().toString() ?? '${28 + index}';
-                            final precipValue = forecast?.precipitation ?? (25 + index * 10);
-                            
+                            final tempValue =
+                                forecast?.temp.round().toString() ??
+                                '${28 + index}';
+                            final precipValue =
+                                forecast?.precipitation ?? (25 + index * 10);
+
                             return Expanded(
                               child: GestureDetector(
-                                onTap: () => setState(() => selectedHourIndex = index + 1),
+                                onTap: () => setState(
+                                  () => selectedHourIndex = index + 1,
+                                ),
                                 child: Container(
-                                  margin: EdgeInsets.only(right: index < 3 ? 4 : 0),
+                                  margin: EdgeInsets.only(
+                                    right: index < 3 ? 4 : 0,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: selectedHourIndex == index + 1 ? const Color(0xFF4A90E2) : Colors.transparent,
+                                    color: selectedHourIndex == index + 1
+                                        ? const Color(0xFF4A90E2)
+                                        : Colors.transparent,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                    horizontal: 2,
+                                  ),
                                   child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceEvenly,
                                     children: [
                                       Text(
                                         '${10 + index}:00',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: availableWidth > 350 ? 10 : 9,
+                                          fontSize: availableWidth > 350
+                                              ? 10
+                                              : 9,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -183,18 +214,26 @@ class _DailyForecastScreenState extends State<DailyForecastScreen> {
                                         availableWidth > 350 ? 18 : 16,
                                       ),
                                       Text(
-                                        '♦ ${precipValue}%',
+                                        '♦ $precipValue%',
                                         style: TextStyle(
-                                          color: selectedHourIndex == index + 1 ? Colors.white : Colors.grey,
-                                          fontSize: availableWidth > 350 ? 8 : 7,
+                                          color: selectedHourIndex == index + 1
+                                              ? Colors.white
+                                              : Colors.grey,
+                                          fontSize: availableWidth > 350
+                                              ? 8
+                                              : 7,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       Text(
-                                        '${tempValue}°',
+                                        '$tempValue°',
                                         style: TextStyle(
-                                          color: selectedHourIndex == index + 1 ? Colors.white : Colors.grey,
-                                          fontSize: availableWidth > 350 ? 12 : 11,
+                                          color: selectedHourIndex == index + 1
+                                              ? Colors.white
+                                              : Colors.grey,
+                                          fontSize: availableWidth > 350
+                                              ? 12
+                                              : 11,
                                           fontWeight: FontWeight.w600,
                                         ),
                                         overflow: TextOverflow.ellipsis,

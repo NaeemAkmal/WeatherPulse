@@ -14,6 +14,8 @@ class Weather {
   final DateTime date;
   final DateTime? sunrise;
   final DateTime? sunset;
+  final double windSpeed;
+  final int pressure;
 
   Weather({
     required this.temp,
@@ -31,5 +33,7 @@ class Weather {
     required this.date,
     this.sunrise,
     this.sunset,
+    required this.windSpeed,
+    required this.pressure,
   });
 }

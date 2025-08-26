@@ -1,10 +1,13 @@
+// ignore_for_file: deprecated_member_use, avoid_print, use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/city_provider.dart';
 import '../providers/weather_provider.dart';
 import '../models/city.dart';
-
+import '../core/theme.dart';
 import '../widgets/search_city_dialog.dart';
+import '../widgets/simple_test_dialog.dart';
 
 class LocationsScreen extends StatefulWidget {
   const LocationsScreen({super.key});
@@ -17,8 +20,6 @@ class _LocationsScreenState extends State<LocationsScreen> {
   @override
   void initState() {
     super.initState();
-    // Don't automatically fetch weather here as it causes excessive API calls
-    // Weather will be loaded on-demand when the home screen is opened
   }
 
   @override
@@ -27,440 +28,546 @@ class _LocationsScreenState extends State<LocationsScreen> {
     var weatherProvider = Provider.of<WeatherProvider>(context);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Location management',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w500,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppTheme.backgroundColor, AppTheme.surfaceColor],
           ),
         ),
-        backgroundColor: const Color(0xFF1C1C2E),
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert, color: Colors.white, size: 20),
-            onPressed: () => Navigator.pushNamed(context, '/menu'),
-          ),
-        ],
-      ),
-      backgroundColor: const Color(0xFF1C1C2E),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemCount: cityProvider.cities.length,
-              itemBuilder: (context, index) {
-                City city = cityProvider.cities[index];
-                var weather = weatherProvider.getWeather(city);
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF252541),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Dismissible(
-                    key: Key(city.name),
-                    direction: DismissDirection.endToStart,
-                    background: Container(
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Custom App Bar
+              Container(
+                padding: EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    Container(
                       decoration: BoxDecoration(
-                        color: Colors.red.withOpacity(0.8),
-                        borderRadius: BorderRadius.circular(16),
+                        shape: BoxShape.circle,
+                        color: AppTheme.primaryColor.withOpacity(0.2),
                       ),
-                      child: const Icon(
-                        Icons.delete,
-                        color: Colors.white,
-                        size: 24,
+                      child: IconButton(
+                        icon: Icon(
+                          Icons.arrow_back_ios_rounded,
+                          color: AppTheme.primaryColor,
+                          size: 20,
+                        ),
+                        onPressed: () => Navigator.pop(context),
                       ),
                     ),
-                    confirmDismiss: (direction) async {
-                      // Prevent deleting the last city
-                      if (cityProvider.cities.length <= 1) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Cannot delete the last city!'),
-                            backgroundColor: Colors.red,
-                            duration: Duration(seconds: 2),
+                    SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        'Location Management',
+                        style: TextStyle(
+                          color: AppTheme.textColor,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppTheme.secondaryColor.withOpacity(0.2),
+                      ),
+                      child: IconButton(
+                        icon: Icon(
+                          Icons.menu_rounded,
+                          color: AppTheme.secondaryColor,
+                          size: 20,
+                        ),
+                        onPressed: () => Navigator.pushNamed(context, '/menu'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Cities List
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  itemCount: cityProvider.cities.length,
+                  itemBuilder: (context, index) {
+                    City city = cityProvider.cities[index];
+                    var weather = weatherProvider.getWeather(city);
+                    bool isSelected = cityProvider.isCitySelected(city);
+
+                    return Dismissible(
+                      key: Key('${city.name}-${city.country}'),
+                      direction: cityProvider.cities.length > 1
+                          ? DismissDirection.endToStart
+                          : DismissDirection.none,
+                      background: Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Colors.red.withOpacity(0.8), Colors.red],
                           ),
-                        );
-                        return false;
-                      }
-                      
-                      // Show confirmation dialog
-                      return await showDialog<bool>(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          backgroundColor: const Color(0xFF252541),
-                          title: const Text(
-                            'Delete City',
-                            style: TextStyle(color: Colors.white),
-                          ),
-                          content: Text(
-                            'Are you sure you want to delete ${city.name}?',
-                            style: TextStyle(color: Colors.grey[300]),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(context).pop(false),
-                              child: const Text(
-                                'Cancel',
-                                style: TextStyle(color: Colors.grey),
-                              ),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        alignment: Alignment.centerRight,
+                        padding: EdgeInsets.only(right: 20),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.delete_rounded,
+                              color: Colors.white,
+                              size: 28,
                             ),
-                            TextButton(
-                              onPressed: () => Navigator.of(context).pop(true),
-                              child: const Text(
-                                'Delete',
-                                style: TextStyle(color: Colors.red),
+                            SizedBox(height: 4),
+                            Text(
+                              'Delete',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
                               ),
                             ),
                           ],
                         ),
-                      ) ?? false;
-                    },
-                    onDismissed: (direction) {
-                      // If this was the selected city, select another one
-                      if (cityProvider.selectedCity.name == city.name && cityProvider.cities.length > 1) {
-                        City newSelectedCity = cityProvider.cities.firstWhere(
-                          (c) => c.name != city.name,
-                        );
-                        cityProvider.selectCity(newSelectedCity);
-                      }
-                      
-                      // Remove the city
-                      cityProvider.removeCity(city);
-                      
-                      // Show confirmation
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('${city.name} deleted successfully!'),
-                          backgroundColor: Colors.red,
-                          duration: const Duration(seconds: 2),
-                          action: SnackBarAction(
-                            label: 'Undo',
-                            textColor: Colors.white,
-                            onPressed: () {
-                              cityProvider.addCity(city);
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                    child: InkWell(
-                      onTap: () {
-                        cityProvider.selectCity(city);
-                        Navigator.pop(context);
-                      },
-                      onLongPress: () {
-                        _showCityOptionsMenu(context, city, cityProvider, weatherProvider);
-                      },
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      city.name,
-                                      style: const TextStyle(
+                      ),
+                      confirmDismiss: (direction) async {
+                        if (cityProvider.cities.length <= 1) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Cannot delete the last city!'),
+                              backgroundColor: Colors.orange,
+                            ),
+                          );
+                          return false;
+                        }
+
+                        return await showDialog(
+                          context: context,
+                          builder: (BuildContext context) {
+                            return AlertDialog(
+                              backgroundColor: AppTheme.cardColor,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              title: Text(
+                                'Delete City',
+                                style: TextStyle(
+                                  color: AppTheme.textColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              content: Text(
+                                'Are you sure you want to remove ${city.name} from your list?',
+                                style: TextStyle(
+                                  color: AppTheme.textSecondaryColor,
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  child: Text(
+                                    'Cancel',
+                                    style: TextStyle(
+                                      color: AppTheme.textSecondaryColor,
+                                    ),
+                                  ),
+                                  onPressed: () =>
+                                      Navigator.of(context).pop(false),
+                                ),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Colors.red.withOpacity(0.8),
+                                        Colors.red,
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: TextButton(
+                                    child: Text(
+                                      'Delete',
+                                      style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 16,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    if (cityProvider.selectedCity.name == city.name)
-                                      const Icon(
-                                        Icons.check_circle,
-                                        color: Color(0xFF4A90E2),
-                                        size: 16,
-                                      )
-                                    else
-                                      const Icon(
-                                        Icons.location_on,
-                                        color: Color(0xFF4A90E2),
-                                        size: 16,
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${city.country}',
-                                  style: TextStyle(
-                                    color: Colors.grey[400],
-                                    fontSize: 14,
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(true),
                                   ),
                                 ),
                               ],
+                            );
+                          },
+                        );
+                      },
+                      onDismissed: (direction) {
+                        cityProvider.removeCity(city);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '${city.name} removed from your list',
+                            ),
+                            backgroundColor: AppTheme.primaryColor,
+                            duration: Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          gradient: isSelected
+                              ? AppTheme.gradientPrimary
+                              : null,
+                          color: isSelected
+                              ? null
+                              : AppTheme.cardColor.withOpacity(0.8),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: isSelected
+                                ? Colors.transparent
+                                : AppTheme.primaryColor.withOpacity(0.3),
+                            width: 1,
+                          ),
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: AppTheme.primaryColor.withOpacity(
+                                      0.3,
+                                    ),
+                                    blurRadius: 15,
+                                    spreadRadius: 1,
+                                    offset: Offset(0, 5),
+                                  ),
+                                ]
+                              : [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.1),
+                                    blurRadius: 8,
+                                    offset: Offset(0, 4),
+                                  ),
+                                ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () {
+                              cityProvider.selectCity(city);
+                              Navigator.pop(context);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Row(
+                                children: [
+                                  // City Info
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Text(
+                                              city.name,
+                                              style: TextStyle(
+                                                color: isSelected
+                                                    ? Colors.white
+                                                    : AppTheme.textColor,
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 0.5,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Icon(
+                                              Icons.location_on_rounded,
+                                              color: isSelected
+                                                  ? Colors.white.withOpacity(
+                                                      0.8,
+                                                    )
+                                                  : AppTheme.primaryColor,
+                                              size: 18,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          city.country,
+                                          style: TextStyle(
+                                            color: isSelected
+                                                ? Colors.white.withOpacity(0.7)
+                                                : AppTheme.textSecondaryColor,
+                                            fontSize: 14,
+                                            letterSpacing: 0.3,
+                                          ),
+                                        ),
+                                        if (isSelected)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 6,
+                                            ),
+                                            child: Container(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 4,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white.withOpacity(
+                                                  0.2,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Text(
+                                                'Selected',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  // Weather Info
+                                  Column(
+                                    children: [
+                                      if (weather != null) ...[
+                                        Container(
+                                          padding: EdgeInsets.all(8),
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: isSelected
+                                                ? Colors.white.withOpacity(0.2)
+                                                : AppTheme.primaryColor
+                                                      .withOpacity(0.1),
+                                          ),
+                                          child: _getWeatherIcon(weather.icon),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          '${weather.temp.round()}°',
+                                          style: TextStyle(
+                                            color: isSelected
+                                                ? Colors.white
+                                                : AppTheme.textColor,
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ] else
+                                        CircularProgressIndicator(
+                                          color: isSelected
+                                              ? Colors.white
+                                              : AppTheme.primaryColor,
+                                          strokeWidth: 2,
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                          Column(
-                            children: [
-                              if (weather != null) ...[
-                                _getWeatherIcon(weather.icon),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${weather.temp.round()}°',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ] else ..[
-                                IconButton(
-                                  onPressed: () async {
-                                    try {
-                                      await weatherProvider.fetchWeatherForCity(city);
-                                    } catch (e) {
-                                      print('Error refreshing weather: $e');
-                                    }
-                                  },
-                                  icon: const Icon(
-                                    Icons.refresh,
-                                    color: Color(0xFF4A90E2),
-                                    size: 20,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              // Add City Button
+              Container(
+                padding: const EdgeInsets.all(20),
+                child: Container(
+                  width: double.infinity,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    gradient: AppTheme.gradientSecondary,
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.accentColor.withOpacity(0.4),
+                        blurRadius: 15,
+                        spreadRadius: 1,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      foregroundColor: Colors.white,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      elevation: 0,
+                    ),
+                    icon: Container(
+                      padding: EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.add_rounded, size: 20),
+                    ),
+                    label: const Text(
+                      'Add New City',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(20),
-            child: SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4A90E2),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(25),
-                  ),
-                  elevation: 0,
-                ),
-                icon: const Icon(Icons.add, size: 20),
-                label: const Text(
-                  'Add City',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
-                onPressed: () async {
-                  City? newCity = await showDialog(
-                    context: context,
-                    builder: (_) => const SearchCityDialog(),
-                  );
-                  if (newCity != null && mounted) {
-                    cityProvider.addCity(newCity);
-                    // Fetch weather for new city immediately
-                    try {
-                      await weatherProvider.fetchWeatherForCity(newCity);
-                      print('Weather fetched successfully for ${newCity.name}');
-                    } catch (e) {
-                      print('Error fetching weather for new city: $e');
-                    }
+                    onPressed: () async {
+                      print('📱 Add City button pressed');
+                      
+                      // Check if we can add more cities
+                      if (!cityProvider.canAddMoreCities()) {
+                        print('⚠️ Maximum cities reached');
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Maximum 7 cities allowed! Remove a city first.',
+                            ),
+                            backgroundColor: Colors.orange,
+                            duration: const Duration(seconds: 3),
+                          ),
+                        );
+                        return;
+                      }
 
-                    // Show confirmation
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('${newCity.name} added successfully!'),
-                          backgroundColor: const Color(0xFF4A90E2),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  }
-                },
+                      print('🔍 Attempting to show SearchCityDialog...');
+                      try {
+                        City? newCity = await showDialog<City?>(
+                          context: context,
+                          barrierDismissible: true,
+                          builder: (BuildContext dialogContext) {
+                            print('⚙️ Dialog builder called');
+                            return const SimpleTestDialog();
+                          },
+                        );
+                        print('✅ Dialog closed with result: $newCity');
+                        
+                        if (newCity != null) {
+                          print('🎆 New city selected: ${newCity.name}');
+                        } else {
+                          print('❌ Dialog was cancelled or returned null');
+                        }
+
+                        if (newCity != null && mounted) {
+                        // Check if city already exists
+                        bool cityExists = cityProvider.cities.any(
+                          (c) =>
+                              c.name.toLowerCase() ==
+                                  newCity.name.toLowerCase() &&
+                              c.country.toLowerCase() ==
+                                  newCity.country.toLowerCase(),
+                        );
+
+                        if (cityExists) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '${newCity.name} already exists in your list!',
+                              ),
+                              backgroundColor: Colors.orange,
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                          return;
+                        }
+
+                        cityProvider.addCity(newCity);
+
+                        // Fetch weather for new city immediately
+                        try {
+                          await weatherProvider.fetchWeatherForCity(newCity);
+                          print(
+                            'Weather fetched successfully for ${newCity.name}',
+                          );
+                        } catch (e) {
+                          print('Error fetching weather for new city: $e');
+                        }
+
+                        // Show confirmation with remaining slots info
+                        if (mounted) {
+                          final remaining = cityProvider.remainingSlots;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '${newCity.name} added successfully! ${remaining > 0 ? "$remaining slots remaining" : "List full"}',
+                              ),
+                              backgroundColor: AppTheme.primaryColor,
+                              duration: const Duration(seconds: 3),
+                            ),
+                          );
+                        }
+                      }
+                      } catch (e) {
+                        print('❌ Error showing dialog: $e');
+                      }
+                    },
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _getWeatherIcon(String iconCode) {
     IconData iconData;
+    Color iconColor;
+
     switch (iconCode.substring(0, 2)) {
       case '01': // clear sky
-        iconData = Icons.wb_sunny;
+        iconData = Icons.wb_sunny_rounded;
+        iconColor = Colors.orange;
         break;
       case '02': // few clouds
       case '03': // scattered clouds
       case '04': // broken clouds
-        iconData = Icons.cloud;
+        iconData = Icons.cloud_rounded;
+        iconColor = Colors.grey[300]!;
         break;
       case '09': // shower rain
       case '10': // rain
-        iconData = Icons.grain;
+        iconData = Icons.grain_rounded;
+        iconColor = Colors.blue[300]!;
         break;
       case '11': // thunderstorm
-        iconData = Icons.flash_on;
+        iconData = Icons.flash_on_rounded;
+        iconColor = Colors.yellow[700]!;
         break;
       case '13': // snow
-        iconData = Icons.ac_unit;
+        iconData = Icons.ac_unit_rounded;
+        iconColor = Colors.white;
         break;
       case '50': // mist
-        iconData = Icons.blur_on;
+        iconData = Icons.blur_on_rounded;
+        iconColor = Colors.grey[400]!;
         break;
       default:
-        iconData = Icons.wb_sunny;
+        iconData = Icons.wb_sunny_rounded;
+        iconColor = Colors.orange;
     }
-    return Icon(iconData, color: Colors.orange, size: 24);
-  }
 
-  void _showCityOptionsMenu(BuildContext context, City city, CityProvider cityProvider, WeatherProvider weatherProvider) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF252541),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              city.name,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.check_circle, color: Color(0xFF4A90E2)),
-            title: const Text(
-              'Select City',
-              style: TextStyle(color: Colors.white),
-            ),
-            onTap: () {
-              cityProvider.selectCity(city);
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.refresh, color: Color(0xFF4A90E2)),
-            title: const Text(
-              'Refresh Weather',
-              style: TextStyle(color: Colors.white),
-            ),
-            onTap: () async {
-              Navigator.pop(context);
-              try {
-                await weatherProvider.fetchWeatherForCity(city);
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Weather updated for ${city.name}'),
-                      backgroundColor: const Color(0xFF4A90E2),
-                    ),
-                  );
-                }
-              } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Failed to update weather for ${city.name}'),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              }
-            },
-          ),
-          if (cityProvider.cities.length > 1)
-            ListTile(
-              leading: const Icon(Icons.delete, color: Colors.red),
-              title: const Text(
-                'Delete City',
-                style: TextStyle(color: Colors.red),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                _confirmDeleteCity(context, city, cityProvider);
-              },
-            ),
-          const SizedBox(height: 16),
-        ],
-      ),
+    return Icon(
+      iconData,
+      color: iconColor,
+      size: 24,
+      shadows: [Shadow(color: iconColor.withOpacity(0.5), blurRadius: 8)],
     );
-  }
-
-  void _confirmDeleteCity(BuildContext context, City city, CityProvider cityProvider) async {
-    bool? shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF252541),
-        title: const Text(
-          'Delete City',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: Text(
-          'Are you sure you want to delete ${city.name}?',
-          style: TextStyle(color: Colors.grey[300]),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Colors.grey),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (shouldDelete == true && mounted) {
-      // If this was the selected city, select another one
-      if (cityProvider.selectedCity.name == city.name && cityProvider.cities.length > 1) {
-        City newSelectedCity = cityProvider.cities.firstWhere(
-          (c) => c.name != city.name,
-        );
-        cityProvider.selectCity(newSelectedCity);
-      }
-      
-      // Remove the city
-      cityProvider.removeCity(city);
-      
-      // Show confirmation
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${city.name} deleted successfully!'),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
   }
 }
